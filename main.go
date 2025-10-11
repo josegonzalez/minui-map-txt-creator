@@ -166,7 +166,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Printf("map-txt-generator version %s\n", version)
+		fmt.Printf("minui-map-txt-creator version %s\n", version)
 		return
 	}
 

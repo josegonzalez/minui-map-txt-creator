@@ -1,5 +1,5 @@
 # Build configuration
-BINARY_NAME := map-txt-generator
+BINARY_NAME := minui-map-txt-creator
 GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 GIT_DIRTY := $(shell git diff --quiet 2>/dev/null || echo "+dirty")
 VERSION := $(if $(VERSION),$(VERSION),$(GIT_COMMIT)$(GIT_DIRTY))

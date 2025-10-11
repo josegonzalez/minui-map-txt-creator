@@ -1,4 +1,4 @@
-# Map Text Generator
+# minui-map-txt-generator
 
 A Go utility that maps ROM files to their descriptions from FinalBurn Neo dat files, creating a tab-delimited mapping file for easy reference.
 
@@ -17,15 +17,15 @@ A Go utility that maps ROM files to their descriptions from FinalBurn Neo dat fi
 
 Download the appropriate binary for your platform from the [releases](../../releases) page:
 
-- **Linux**: `map-txt-generator-amd64`, `map-txt-generator-arm64`, `map-txt-generator-arm`
-- **macOS**: `map-txt-generator-amd64`, `map-txt-generator-arm64`
+- **Linux**: `minui-map-txt-creator-amd64`, `minui-map-txt-creator-arm64`, `vminui-map-txt-creator-arm`
+- **macOS**: `minui-map-txt-creator-amd64`, `mminui-ap-txt-creator-arm64`
 
 ### Build from Source
 
 ```bash
 # Clone the repository
-git clone https://github.com/minui/minui-map-text-creator.git
-cd minui-map-text-creator
+git clone https://github.com/minui/minui-map-txt-creator.git
+cd minui-map-txt-creator
 
 # Build all platforms and architectures
 make build
@@ -40,13 +40,13 @@ make build-specific PLATFORM=linux ARCH=amd64
 
 ```bash
 # Map ROMs using local dat.xml file
-./map-txt-generator -roms roms/ -dat dat.xml -map output.txt
+./minui-map-txt-creator -roms roms/ -dat dat.xml -map output.txt
 
 # List available dat files from GitHub
-./map-txt-generator -list
+./minui-map-txt-creator -list
 
 # Download and use specific dat file
-./map-txt-generator -dat-name "Arcade" -roms roms/
+./minui-map-txt-creator -dat-name "Arcade" -roms roms/
 ```
 
 ### Command Line Options
@@ -70,35 +70,35 @@ make build-specific PLATFORM=linux ARCH=amd64
 
 ```bash
 # List with full names
-./map-txt-generator -list
+./minui-map-txt-creator -list
 
 # List with friendly names
-./map-txt-generator -list -friendly
+./minui-map-txt-creator -list -friendly
 ```
 
 #### Download and Use Dat Files
 
 ```bash
 # Use Arcade dat file
-./map-txt-generator -dat-name "Arcade" -roms roms/
+./minui-map-txt-creator -dat-name "Arcade" -roms roms/
 
 # Use NES dat file with custom cache directory
-./map-txt-generator -dat-name "NES" -roms roms/ -cache-dir ./cache
+./minui-map-txt-creator -dat-name "NES" -roms roms/ -cache-dir ./cache
 
 # Use specific version from GitHub
-./map-txt-generator -dat-name "Arcade" -ref master -roms roms/
+./minui-map-txt-creator -dat-name "Arcade" -ref master -roms roms/
 
 # Show version information
-./map-txt-generator -version
+./minui-map-txt-creator -version
 ```
 
 #### Fuzzy Matching
 
 ```bash
 # These all work with fuzzy matching
-./map-txt-generator -dat-name "Arcade"     # Matches "Arcade only"
-./map-txt-generator -dat-name "NES"        # Matches "NES Games only"
-./map-txt-generator -dat-name "Megadrive"  # Matches "Megadrive only"
+./minui-map-txt-creator -dat-name "Arcade"     # Matches "Arcade only"
+./minui-map-txt-creator -dat-name "NES"        # Matches "NES Games only"
+./minui-map-txt-creator -dat-name "Megadrive"  # Matches "Megadrive only"
 ```
 
 ## Output Format
