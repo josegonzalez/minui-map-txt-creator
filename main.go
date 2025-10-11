@@ -176,12 +176,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error listing dat files: %v\n", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Available dat files (ref: %s):\n", *ref)
 		for _, file := range files {
 			if *friendly {
-				fmt.Printf("  %s\n", getUserFriendlyName(file.Name))
+				fmt.Printf("%s\n", getUserFriendlyName(file.Name))
 			} else {
-				fmt.Printf("  %s\n", file.Name)
+				fmt.Printf("%s\n", file.Name)
 			}
 		}
 		return
