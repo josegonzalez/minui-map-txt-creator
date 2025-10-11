@@ -15,8 +15,7 @@ import (
 )
 
 var (
-	version   = "dev"
-	buildTime = "unknown"
+	version = "dev"
 )
 
 type DataFile struct {
@@ -152,12 +151,178 @@ func getMapTxtContents(dataFile DataFile, files []os.DirEntry) string {
 	return result.String()
 }
 
+// mergeDataFiles combines multiple DataFile structures into one
+// Games are processed in alphabetical order by dat file name
+func mergeDataFiles(dataFiles []DataFile) DataFile {
+	var merged DataFile
+	gameMap := make(map[string]Game)
+
+	for _, dataFile := range dataFiles {
+		for _, game := range dataFile.Games {
+			existingGame, exists := gameMap[game.Name]
+			if exists && existingGame.Description != game.Description {
+				fmt.Printf("Warning: Duplicate game name found: %s description mismatch: %s != %s\n", game.Name, existingGame.Description, game.Description)
+			} else {
+				gameMap[game.Name] = game
+			}
+		}
+	}
+
+	// Convert map back to slice
+	for _, game := range gameMap {
+		merged.Games = append(merged.Games, game)
+	}
+
+	return merged
+}
+
+// processAllDatFiles downloads and processes all available dat files
+func processAllDatFiles(ref string, ignoreTLS bool, cacheDir string) (DataFile, error) {
+	files, err := listDatFiles(ref, ignoreTLS)
+	if err != nil {
+		return DataFile{}, err
+	}
+
+	// Sort files alphabetically by name
+	sort.Slice(files, func(i, j int) bool {
+		return files[i].Name < files[j].Name
+	})
+
+	var allDataFiles []DataFile
+
+	for _, file := range files {
+		cacheFile := filepath.Join(cacheDir, file.Name)
+
+		// Download if not cached
+		if _, err := os.Stat(cacheFile); os.IsNotExist(err) {
+			fmt.Printf("Downloading %s...\n", file.Name)
+			err = downloadAndCacheDat(file.DownloadURL, cacheFile, ignoreTLS)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Warning: Error downloading %s: %v\n", file.Name, err)
+				continue
+			}
+		}
+
+		// Read and parse the dat file
+		datContent, err := os.ReadFile(cacheFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: Error reading %s: %v\n", file.Name, err)
+			continue
+		}
+
+		var dataFile DataFile
+		err = xml.Unmarshal(datContent, &dataFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: Error parsing %s: %v\n", file.Name, err)
+			continue
+		}
+
+		allDataFiles = append(allDataFiles, dataFile)
+		fmt.Printf("Processed %s (%d games)\n", file.Name, len(dataFile.Games))
+	}
+
+	if len(allDataFiles) == 0 {
+		return DataFile{}, fmt.Errorf("no dat files could be processed")
+	}
+
+	merged := mergeDataFiles(allDataFiles)
+	fmt.Printf("Merged %d dat files into %d unique games\n", len(allDataFiles), len(merged.Games))
+
+	return merged, nil
+}
+
+// getDataFile retrieves and parses dat content based on command line flags
+func getDataFile(datFile, datName string, allDats bool, ref string, ignoreTLS bool, cacheDir string) (DataFile, error) {
+	if allDats {
+		// Process all available dat files
+		err := os.MkdirAll(cacheDir, 0755)
+		if err != nil {
+			return DataFile{}, fmt.Errorf("error creating cache directory: %v", err)
+		}
+
+		return processAllDatFiles(ref, ignoreTLS, cacheDir)
+	}
+
+	var datContent []byte
+	var err error
+
+	if datName != "" {
+		// Download specific dat file
+		files, err := listDatFiles(ref, ignoreTLS)
+		if err != nil {
+			return DataFile{}, fmt.Errorf("error fetching dat list: %v", err)
+		}
+
+		var selectedFile *GitHubFile
+
+		// First try exact match
+		for _, file := range files {
+			if file.Name == datName {
+				selectedFile = &file
+				break
+			}
+		}
+
+		// If no exact match, try fuzzy matching
+		if selectedFile == nil {
+			matches := findMatchingDatFiles(files, datName)
+
+			if len(matches) == 0 {
+				return DataFile{}, fmt.Errorf("no dat files found matching '%s'", datName)
+			} else if len(matches) == 1 {
+				selectedFile = &matches[0]
+			} else {
+				var matchNames []string
+				for _, match := range matches {
+					matchNames = append(matchNames, match.Name)
+				}
+				return DataFile{}, fmt.Errorf("multiple dat files found matching '%s': %v", datName, matchNames)
+			}
+		}
+
+		cacheFile := filepath.Join(cacheDir, selectedFile.Name)
+		err = os.MkdirAll(cacheDir, 0755)
+		if err != nil {
+			return DataFile{}, fmt.Errorf("error creating cache directory: %v", err)
+		}
+
+		if _, err := os.Stat(cacheFile); os.IsNotExist(err) {
+			fmt.Printf("Downloading %s...\n", selectedFile.Name)
+			err = downloadAndCacheDat(selectedFile.DownloadURL, cacheFile, ignoreTLS)
+			if err != nil {
+				return DataFile{}, fmt.Errorf("error downloading dat file: %v", err)
+			}
+		}
+
+		datContent, err = os.ReadFile(cacheFile)
+		if err != nil {
+			return DataFile{}, fmt.Errorf("error reading cached dat file: %v", err)
+		}
+	} else {
+		// Read local dat file
+		datContent, err = os.ReadFile(datFile)
+		if err != nil {
+			return DataFile{}, fmt.Errorf("error reading dat file: %v", err)
+		}
+	}
+
+	// Parse the dat content
+	var dataFile DataFile
+	err = xml.Unmarshal(datContent, &dataFile)
+	if err != nil {
+		return DataFile{}, fmt.Errorf("error parsing dat file: %v", err)
+	}
+
+	return dataFile, nil
+}
+
 func main() {
 	romsDir := flag.String("roms", "roms", "Directory containing ROM files")
 	datFile := flag.String("dat", "dat.xml", "Path to dat.xml file")
 	mapFile := flag.String("map", "map.txt", "Path to output map.txt file")
 	listDats := flag.Bool("list", false, "List available dat files from GitHub")
 	datName := flag.String("dat-name", "", "Download and use specific dat file by name")
+	allDats := flag.Bool("all-dats", false, "Download and process all available dat files")
 	ref := flag.String("ref", "v1.0.0.02", "Git reference (branch/tag) for GitHub API")
 	ignoreTLS := flag.Bool("ignore-tls", false, "Ignore TLS certificate errors")
 	cacheDir := flag.String("cache-dir", os.TempDir(), "Directory for caching downloaded dat files")
@@ -186,74 +351,10 @@ func main() {
 		return
 	}
 
-	var datContent []byte
-	var err error
-
-	if *datName != "" {
-		var files []GitHubFile
-		files, err = listDatFiles(*ref, *ignoreTLS)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error fetching dat list: %v\n", err)
-			os.Exit(1)
-		}
-
-		var selectedFile *GitHubFile
-
-		// First try exact match
-		for _, file := range files {
-			if file.Name == *datName {
-				selectedFile = &file
-				break
-			}
-		}
-
-		// If no exact match, try fuzzy matching
-		if selectedFile == nil {
-			matches := findMatchingDatFiles(files, *datName)
-
-			if len(matches) == 0 {
-				fmt.Fprintf(os.Stderr, "No dat files found matching '%s'\n", *datName)
-				os.Exit(1)
-			} else if len(matches) == 1 {
-				selectedFile = &matches[0]
-			} else {
-				fmt.Fprintf(os.Stderr, "Multiple dat files found matching '%s':\n", *datName)
-				for _, match := range matches {
-					fmt.Fprintf(os.Stderr, "  %s\n", match.Name)
-				}
-				os.Exit(1)
-			}
-		}
-
-		cacheFile := filepath.Join(*cacheDir, selectedFile.Name)
-		err = os.MkdirAll(*cacheDir, 0755)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error creating cache directory: %v\n", err)
-			os.Exit(1)
-		}
-
-		if _, err := os.Stat(cacheFile); os.IsNotExist(err) {
-			fmt.Printf("Downloading %s...\n", selectedFile.Name)
-			err = downloadAndCacheDat(selectedFile.DownloadURL, cacheFile, *ignoreTLS)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "Error downloading dat file: %v\n", err)
-				os.Exit(1)
-			}
-		}
-
-		datContent, err = os.ReadFile(cacheFile)
-	} else {
-		datContent, err = os.ReadFile(*datFile)
-	}
+	// Get the data file based on command line flags
+	dataFile, err := getDataFile(*datFile, *datName, *allDats, *ref, *ignoreTLS, *cacheDir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error reading dat.xml: %v\n", err)
-		os.Exit(1)
-	}
-
-	var dataFile DataFile
-	err = xml.Unmarshal(datContent, &dataFile)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing dat.xml: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error getting dat file: %v\n", err)
 		os.Exit(1)
 	}
 
