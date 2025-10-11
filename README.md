@@ -6,6 +6,7 @@ A Go utility that maps ROM files to their descriptions from FinalBurn Neo dat fi
 
 - **ROM File Mapping**: Maps ROM files to game descriptions from dat.xml files
 - **GitHub Integration**: Download dat files directly from FinalBurn Neo GitHub repository
+- **All Dat Files Support**: Process all available dat files simultaneously for comprehensive game coverage
 - **Fuzzy Matching**: Find dat files using partial names (e.g., "Arcade" matches "FinalBurn Neo (ClrMame Pro XML, Arcade only).dat")
 - **BIOS Support**: Automatically adds period prefix to BIOS games, strips periods from regular games
 - **Cross-Platform**: Builds static binaries for Linux (amd64, arm64, arm) and Darwin (amd64, arm64)
@@ -47,6 +48,9 @@ make build-specific PLATFORM=linux ARCH=amd64
 
 # Download and use specific dat file
 ./minui-map-txt-creator -dat-name "Arcade" -roms roms/
+
+# Process all available dat files for comprehensive coverage
+./minui-map-txt-creator -all-dats -roms roms/
 ```
 
 ### Command Line Options
@@ -58,6 +62,7 @@ make build-specific PLATFORM=linux ARCH=amd64
 | `-map` | Path to output map.txt file | `map.txt` |
 | `-list` | List available dat files from GitHub | `false` |
 | `-dat-name` | Download and use specific dat file by name | `""` |
+| `-all-dats` | Download and process all available dat files | `false` |
 | `-ref` | Git reference (branch/tag) for GitHub API | `v1.0.0.02` |
 | `-ignore-tls` | Ignore TLS certificate errors | `false` |
 | `-cache-dir` | Directory for caching downloaded dat files | System temp dir |
@@ -101,6 +106,19 @@ make build-specific PLATFORM=linux ARCH=amd64
 ./minui-map-txt-creator -dat-name "Megadrive"  # Matches "Megadrive only"
 ```
 
+#### Process All Dat Files
+
+```bash
+# Process all available dat files for maximum game coverage
+./minui-map-txt-creator -all-dats -roms roms/
+
+# Process all dat files with custom cache directory
+./minui-map-txt-creator -all-dats -roms roms/ -cache-dir ./cache
+
+# Process all dat files from a specific GitHub reference
+./minui-map-txt-creator -all-dats -ref master -roms roms/
+```
+
 ## Output Format
 
 The generated map.txt file contains tab-delimited entries:
@@ -113,6 +131,18 @@ biosfile.zip .BIOS Description
 - **Regular games**: Description as-is from dat file
 - **BIOS games**: Description prefixed with a period (`.`)
 - **Tab-delimited**: Filename and description separated by tab character
+
+### All Dat Files Processing
+
+When using the `-all-dats` flag, the tool:
+
+1. **Downloads all available dat files** from the FinalBurn Neo GitHub repository
+2. **Processes files alphabetically** to ensure consistent ordering
+3. **Merges game data** from multiple dat files, handling duplicates by keeping the first occurrence
+4. **Provides comprehensive coverage** of all supported game systems and platforms
+5. **Caches downloaded files** to avoid re-downloading on subsequent runs
+
+This approach ensures maximum game coverage while maintaining data consistency and avoiding conflicts between different dat files.
 
 ## Development
 

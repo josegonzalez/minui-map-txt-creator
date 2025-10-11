@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -352,3 +353,176 @@ func (m *mockDirEntry) Name() string               { return m.name }
 func (m *mockDirEntry) IsDir() bool                { return m.isDir }
 func (m *mockDirEntry) Type() os.FileMode          { return 0 }
 func (m *mockDirEntry) Info() (os.FileInfo, error) { return nil, nil }
+
+func TestMergeDataFiles(t *testing.T) {
+	dataFile1 := DataFile{
+		Games: []Game{
+			{Name: "game1", IsBios: "", Description: "Game 1"},
+			{Name: "game2", IsBios: "yes", Description: "BIOS Game 2"},
+		},
+	}
+
+	dataFile2 := DataFile{
+		Games: []Game{
+			{Name: "game2", IsBios: "no", Description: "Regular Game 2"}, // Duplicate name, should be ignored
+			{Name: "game3", IsBios: "", Description: "Game 3"},
+		},
+	}
+
+	dataFile3 := DataFile{
+		Games: []Game{
+			{Name: "game4", IsBios: "yes", Description: "BIOS Game 4"},
+		},
+	}
+
+	merged := mergeDataFiles([]DataFile{dataFile1, dataFile2, dataFile3})
+
+	// Should have 4 unique games
+	if len(merged.Games) != 4 {
+		t.Errorf("Expected 4 games, got %d", len(merged.Games))
+	}
+
+	// Create a map for easier testing
+	gameMap := make(map[string]Game)
+	for _, game := range merged.Games {
+		gameMap[game.Name] = game
+	}
+
+	// Check that duplicates are handled correctly (first occurrence wins)
+	if gameMap["game2"].IsBios != "yes" {
+		t.Errorf("Expected game2 to be BIOS (first occurrence), got IsBios=%s", gameMap["game2"].IsBios)
+	}
+
+	// Check that all games are present
+	expectedGames := []string{"game1", "game2", "game3", "game4"}
+	for _, expectedGame := range expectedGames {
+		if _, exists := gameMap[expectedGame]; !exists {
+			t.Errorf("Expected game %s to be present in merged data", expectedGame)
+		}
+	}
+}
+
+func TestMergeDataFilesEmpty(t *testing.T) {
+	merged := mergeDataFiles([]DataFile{})
+
+	if len(merged.Games) != 0 {
+		t.Errorf("Expected 0 games for empty input, got %d", len(merged.Games))
+	}
+}
+
+func TestMergeDataFilesSingle(t *testing.T) {
+	dataFile := DataFile{
+		Games: []Game{
+			{Name: "game1", IsBios: "", Description: "Game 1"},
+			{Name: "game2", IsBios: "yes", Description: "BIOS Game 2"},
+		},
+	}
+
+	merged := mergeDataFiles([]DataFile{dataFile})
+
+	if len(merged.Games) != 2 {
+		t.Errorf("Expected 2 games, got %d", len(merged.Games))
+	}
+
+	// Create a map for easier testing
+	gameMap := make(map[string]Game)
+	for _, game := range merged.Games {
+		gameMap[game.Name] = game
+	}
+
+	if gameMap["game1"].Description != "Game 1" {
+		t.Errorf("Expected game1 description to be 'Game 1', got '%s'", gameMap["game1"].Description)
+	}
+
+	if gameMap["game2"].IsBios != "yes" {
+		t.Errorf("Expected game2 to be BIOS, got IsBios=%s", gameMap["game2"].IsBios)
+	}
+}
+
+func TestGetDataFileLocal(t *testing.T) {
+	// Create a temporary dat file for testing
+	tempFile, err := os.CreateTemp("", "test_*.xml")
+	if err != nil {
+		t.Fatalf("Failed to create temp file: %v", err)
+	}
+	defer os.Remove(tempFile.Name())
+
+	// Write test XML content
+	testXML := `<?xml version="1.0"?>
+<datafile>
+	<game name="testgame" isbios="no">
+		<description>Test Game</description>
+	</game>
+	<game name="testbios" isbios="yes">
+		<description>Test BIOS</description>
+	</game>
+</datafile>`
+
+	_, err = tempFile.WriteString(testXML)
+	if err != nil {
+		t.Fatalf("Failed to write test XML: %v", err)
+	}
+	tempFile.Close()
+
+	// Test reading local dat file
+	dataFile, err := getDataFile(tempFile.Name(), "", false, "", false, "")
+	if err != nil {
+		t.Fatalf("getDataFile failed: %v", err)
+	}
+
+	if len(dataFile.Games) != 2 {
+		t.Errorf("Expected 2 games, got %d", len(dataFile.Games))
+	}
+
+	// Create a map for easier testing
+	gameMap := make(map[string]Game)
+	for _, game := range dataFile.Games {
+		gameMap[game.Name] = game
+	}
+
+	if gameMap["testgame"].Description != "Test Game" {
+		t.Errorf("Expected testgame description to be 'Test Game', got '%s'", gameMap["testgame"].Description)
+	}
+
+	if gameMap["testbios"].IsBios != "yes" {
+		t.Errorf("Expected testbios to be BIOS, got IsBios=%s", gameMap["testbios"].IsBios)
+	}
+}
+
+func TestGetDataFileLocalNotFound(t *testing.T) {
+	// Test with non-existent file
+	_, err := getDataFile("nonexistent.xml", "", false, "", false, "")
+	if err == nil {
+		t.Error("Expected error for non-existent file, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "error reading dat file") {
+		t.Errorf("Expected error about reading dat file, got: %v", err)
+	}
+}
+
+func TestGetDataFileInvalidXML(t *testing.T) {
+	// Create a temporary file with invalid XML
+	tempFile, err := os.CreateTemp("", "test_*.xml")
+	if err != nil {
+		t.Fatalf("Failed to create temp file: %v", err)
+	}
+	defer os.Remove(tempFile.Name())
+
+	// Write invalid XML content
+	_, err = tempFile.WriteString("invalid xml content")
+	if err != nil {
+		t.Fatalf("Failed to write invalid XML: %v", err)
+	}
+	tempFile.Close()
+
+	// Test parsing invalid XML
+	_, err = getDataFile(tempFile.Name(), "", false, "", false, "")
+	if err == nil {
+		t.Error("Expected error for invalid XML, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "error parsing dat file") {
+		t.Errorf("Expected error about parsing dat file, got: %v", err)
+	}
+}
