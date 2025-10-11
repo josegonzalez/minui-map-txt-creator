@@ -10,6 +10,7 @@ BUILD_FLAGS := CGO_ENABLED=0
 # Platform and architecture combinations
 DARWIN_ARCHS := amd64 arm64
 LINUX_ARCHS := amd64 arm64 arm
+WINDOWS_ARCHS := amd64 arm64
 
 # Default target
 .PHONY: all
@@ -17,7 +18,7 @@ all: build
 
 # Build all platforms and architectures
 .PHONY: build
-build: build-darwin build-linux
+build: build-darwin build-linux build-windows
 
 # Build Darwin (macOS) binaries
 .PHONY: build-darwin
@@ -35,6 +36,15 @@ build-linux:
 	@for arch in $(LINUX_ARCHS); do \
 		echo "  Building linux/$$arch..."; \
 		$(BUILD_FLAGS) GOOS=linux GOARCH=$$arch go build $(LDFLAGS) -o build/$(BINARY_NAME)-linux-$$arch .; \
+	done
+
+# Build Windows binaries
+.PHONY: build-windows
+build-windows:
+	@echo "Building Windows binaries..."
+	@for arch in $(WINDOWS_ARCHS); do \
+		echo "  Building windows/$$arch..."; \
+		$(BUILD_FLAGS) GOOS=windows GOARCH=$$arch go build $(LDFLAGS) -o build/$(BINARY_NAME)-windows-$$arch.exe .; \
 	done
 
 # Build specific platform/architecture
@@ -94,6 +104,7 @@ help:
 	@echo "  build         - Build all platforms and architectures"
 	@echo "  build-darwin  - Build Darwin (macOS) binaries for amd64 and arm64"
 	@echo "  build-linux   - Build Linux binaries for amd64, arm64, and arm"
+	@echo "  build-windows - Build Windows binaries for amd64 and arm64"
 	@echo "  build-specific - Build specific platform/architecture (use PLATFORM= and ARCH=)"
 	@echo "  dirs          - Create build directories"
 	@echo "  clean         - Remove build artifacts"
@@ -110,4 +121,5 @@ help:
 # Ensure directories exist before building
 build-darwin: dirs
 build-linux: dirs
+build-windows: dirs
 build-specific: dirs

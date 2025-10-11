@@ -68,6 +68,11 @@ jobs:
         with:
           subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-amd64.exe"
 
+      - name: Attest Build Provenance - windows-arm64
+        uses: actions/attest-build-provenance@v3.0.0
+        with:
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-arm64.exe"
+
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1.263.0
         with:
