@@ -31,43 +31,8 @@ jobs:
         with:
           go-version-file: "go.mod"
 
-      - run: make build test
-      - name: upload packages
-        uses: actions/upload-artifact@v4
-        with:
-          name: build
-          path: build/*
-
-  binary-check:
-    name: binary-check
-    runs-on: ubuntu-24.04
-    needs: build
-    permissions:
-      attestations: write
-      id-token: write
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: "go.mod"
-
-      - name: Get Repository Name
-        id: repo-name
-        run: |
-          echo "REPOSITORY_NAME=$(echo "${{ github.repository }}" | cut -d '/' -f 2)" >> $GITHUB_OUTPUT
-          echo "TARGET_ARCHITECTURE=$(dpkg --print-architecture)" >> $GITHUB_OUTPUT
-          echo "GO_VERSION=$(go mod edit -json | jq -r .Go)" >> $GITHUB_OUTPUT
-
-      - name: Build binaries
-        run: make build-specific PLATFORM=linux ARCH=${{ steps.repo-name.outputs.TARGET_ARCHITECTURE }}
-
-      - name: Check version
-        run: build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-${{ steps.repo-name.outputs.TARGET_ARCHITECTURE }} --version
+      - name: Build binaries and run tests
+        run: make build test
 
       - name: Attest Build Provenance - darwin-amd64
         uses: actions/attest-build-provenance@v3.0.0
@@ -109,3 +74,34 @@ jobs:
         with:
           name: build
           path: build/*
+
+  binary-check:
+    name: binary-check
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      attestations: write
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: "go.mod"
+
+      - name: Get Repository Name
+        id: repo-name
+        run: |
+          echo "REPOSITORY_NAME=$(echo "${{ github.repository }}" | cut -d '/' -f 2)" >> $GITHUB_OUTPUT
+          echo "TARGET_ARCHITECTURE=$(dpkg --print-architecture)" >> $GITHUB_OUTPUT
+          echo "GO_VERSION=$(go mod edit -json | jq -r .Go)" >> $GITHUB_OUTPUT
+
+      - name: Build binaries
+        run: make build-specific PLATFORM=linux ARCH=${{ steps.repo-name.outputs.TARGET_ARCHITECTURE }}
+
+      - name: Check version
+        run: build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-${{ steps.repo-name.outputs.TARGET_ARCHITECTURE }} --version
