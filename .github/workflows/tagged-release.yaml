@@ -36,49 +36,37 @@ jobs:
           echo "GO_VERSION=$(go mod edit -json | jq -r .Go)" >> $GITHUB_OUTPUT
 
       - name: Build binaries
-        uses: crazy-max/ghaction-xgo@v3
-        with:
-          xgo_version: latest
-          go_version: "${{ steps.repo-name.outputs.GO_VERSION }}"
-          dest: dist
-          prefix: ${{ steps.repo-name.outputs.REPOSITORY_NAME }}
-          targets: darwin/amd64,darwin/arm64,linux/arm64,linux/amd64,linux/arm,windows/amd64
-          v: true
-          x: false
-          race: false
-          ldflags: -s -w -X main.Version=${{ github.ref_name }}
-          buildmode: default
-          trimpath: true
+        run: make build
 
       - name: Attest Build Provenance - darwin-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-amd64"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-amd64"
 
       - name: Attest Build Provenance - darwin-arm64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-arm64"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-arm64"
 
       - name: Attest Build Provenance - linux-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-amd64"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-amd64"
 
       - name: Attest Build Provenance - linux-arm64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm64"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm64"
 
       - name: Attest Build Provenance - linux-arm
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm"
 
       - name: Attest Build Provenance - windows-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "dist/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-amd64.exe"
+          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-amd64.exe"
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1.263.0
@@ -89,12 +77,12 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: dist/*
+          name: builds
+          path: builds/*
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: builds/*
           generate_release_notes: true
           make_latest: "true"

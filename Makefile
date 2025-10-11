@@ -23,7 +23,7 @@ build-darwin:
 	@echo "Building Darwin binaries..."
 	@for arch in $(DARWIN_ARCHS); do \
 		echo "  Building darwin/$$arch..."; \
-		$(BUILD_FLAGS) GOOS=darwin GOARCH=$$arch go build $(LDFLAGS) -o builds/darwin/$(BINARY_NAME)-$$arch .; \
+		$(BUILD_FLAGS) GOOS=darwin GOARCH=$$arch go build $(LDFLAGS) -o builds/$(BINARY_NAME)-darwin-$$arch .; \
 	done
 
 # Build Linux binaries
@@ -32,7 +32,7 @@ build-linux:
 	@echo "Building Linux binaries..."
 	@for arch in $(LINUX_ARCHS); do \
 		echo "  Building linux/$$arch..."; \
-		$(BUILD_FLAGS) GOOS=linux GOARCH=$$arch go build $(LDFLAGS) -o builds/linux/$(BINARY_NAME)-$$arch .; \
+		$(BUILD_FLAGS) GOOS=linux GOARCH=$$arch go build $(LDFLAGS) -o builds/$(BINARY_NAME)-linux-$$arch .; \
 	done
 
 # Build specific platform/architecture
@@ -47,12 +47,12 @@ build-specific:
 	fi
 	@echo "Building $(PLATFORM)/$(ARCH)..."
 	@mkdir -p builds/$(PLATFORM)
-	@$(BUILD_FLAGS) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build $(LDFLAGS) -o builds/$(PLATFORM)/$(BINARY_NAME)-$(ARCH) .
+	@$(BUILD_FLAGS) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build $(LDFLAGS) -o builds/$(BINARY_NAME)-$(PLATFORM)-$(ARCH) .
 
 # Create build directories
 .PHONY: dirs
 dirs:
-	@mkdir -p builds/darwin builds/linux
+	@mkdir -p builds
 
 # Clean build artifacts
 .PHONY: clean
