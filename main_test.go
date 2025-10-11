@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -465,7 +466,15 @@ func TestGetDataFileLocal(t *testing.T) {
 	tempFile.Close()
 
 	// Test reading local dat file
-	dataFile, err := getDataFile(tempFile.Name(), "", false, "", false, "")
+	config := &Config{
+		DatFiles:  []string{tempFile.Name()},
+		DatNames:  []string{},
+		AllDats:   false,
+		Ref:       "",
+		IgnoreTLS: false,
+		CacheDir:  "",
+	}
+	dataFile, err := getDataFile(config)
 	if err != nil {
 		t.Fatalf("getDataFile failed: %v", err)
 	}
@@ -491,7 +500,15 @@ func TestGetDataFileLocal(t *testing.T) {
 
 func TestGetDataFileLocalNotFound(t *testing.T) {
 	// Test with non-existent file
-	_, err := getDataFile("nonexistent.xml", "", false, "", false, "")
+	config := &Config{
+		DatFiles:  []string{"nonexistent.xml"},
+		DatNames:  []string{},
+		AllDats:   false,
+		Ref:       "",
+		IgnoreTLS: false,
+		CacheDir:  "",
+	}
+	_, err := getDataFile(config)
 	if err == nil {
 		t.Error("Expected error for non-existent file, got nil")
 	}
@@ -517,12 +534,220 @@ func TestGetDataFileInvalidXML(t *testing.T) {
 	tempFile.Close()
 
 	// Test parsing invalid XML
-	_, err = getDataFile(tempFile.Name(), "", false, "", false, "")
+	config := &Config{
+		DatFiles:  []string{tempFile.Name()},
+		DatNames:  []string{},
+		AllDats:   false,
+		Ref:       "",
+		IgnoreTLS: false,
+		CacheDir:  "",
+	}
+	_, err = getDataFile(config)
 	if err == nil {
 		t.Error("Expected error for invalid XML, got nil")
 	}
 
 	if !strings.Contains(err.Error(), "error parsing dat file") {
 		t.Errorf("Expected error about parsing dat file, got: %v", err)
+	}
+}
+
+func TestProcessMultipleDatFilesEmpty(t *testing.T) {
+	// Test the error case when no dat files are specified
+	_, err := processMultipleDatFiles([]string{}, "", false, os.TempDir())
+	if err == nil {
+		t.Error("Expected error for empty dat names, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "no dat files could be processed") {
+		t.Errorf("Expected error about no dat files processed, got: %v", err)
+	}
+}
+
+func TestCmdVersion(t *testing.T) {
+	err := cmdVersion()
+	if err != nil {
+		t.Errorf("cmdVersion() should not return an error, got: %v", err)
+	}
+}
+
+func TestCmdList(t *testing.T) {
+	// This test would require mocking HTTP requests, which is complex
+	// For now, we'll test the error case with invalid config
+	config := &Config{
+		Ref:       "invalid-ref",
+		IgnoreTLS: false,
+		Friendly:  false,
+	}
+
+	err := cmdList(config)
+	if err == nil {
+		t.Error("Expected error for invalid ref, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "error listing dat files") {
+		t.Errorf("Expected error about listing dat files, got: %v", err)
+	}
+}
+
+func TestCmdGenerateMapTxt(t *testing.T) {
+	// Create a temporary dat file for testing
+	tempFile, err := os.CreateTemp("", "test_*.xml")
+	if err != nil {
+		t.Fatalf("Failed to create temp file: %v", err)
+	}
+	defer os.Remove(tempFile.Name())
+
+	// Write test XML content
+	testXML := `<?xml version="1.0"?>
+<datafile>
+	<game name="testgame" isbios="no">
+		<description>Test Game</description>
+	</game>
+</datafile>`
+
+	_, err = tempFile.WriteString(testXML)
+	if err != nil {
+		t.Fatalf("Failed to write test XML: %v", err)
+	}
+	tempFile.Close()
+
+	// Create a temporary ROMs directory
+	tempRomsDir, err := os.MkdirTemp("", "test_roms_*")
+	if err != nil {
+		t.Fatalf("Failed to create temp ROMs directory: %v", err)
+	}
+	defer os.RemoveAll(tempRomsDir)
+
+	// Create a test ROM file
+	testRomFile, err := os.Create(filepath.Join(tempRomsDir, "testgame.zip"))
+	if err != nil {
+		t.Fatalf("Failed to create test ROM file: %v", err)
+	}
+	testRomFile.Close()
+
+	// Create a temporary output file
+	tempOutputFile, err := os.CreateTemp("", "test_output_*.txt")
+	if err != nil {
+		t.Fatalf("Failed to create temp output file: %v", err)
+	}
+	defer os.Remove(tempOutputFile.Name())
+	tempOutputFile.Close()
+
+	config := &Config{
+		RomsDir:   tempRomsDir,
+		DatFiles:  []string{tempFile.Name()},
+		MapFile:   tempOutputFile.Name(),
+		DatNames:  []string{},
+		AllDats:   false,
+		Ref:       "",
+		IgnoreTLS: false,
+		CacheDir:  os.TempDir(),
+	}
+
+	err = cmdGenerateMapTxt(config)
+	if err != nil {
+		t.Errorf("cmdGenerateMapTxt() should not return an error, got: %v", err)
+	}
+
+	// Check that the output file was created and has content
+	content, err := os.ReadFile(tempOutputFile.Name())
+	if err != nil {
+		t.Fatalf("Failed to read output file: %v", err)
+	}
+
+	expectedContent := "testgame.zip\tTest Game\n"
+	if string(content) != expectedContent {
+		t.Errorf("Expected output content %q, got %q", expectedContent, string(content))
+	}
+}
+
+func TestProcessMultipleLocalDatFiles(t *testing.T) {
+	// Create first temporary dat file
+	tempFile1, err := os.CreateTemp("", "test1_*.xml")
+	if err != nil {
+		t.Fatalf("Failed to create temp file: %v", err)
+	}
+	defer os.Remove(tempFile1.Name())
+
+	testXML1 := `<?xml version="1.0"?>
+<datafile>
+	<game name="game1" isbios="no">
+		<description>Game 1</description>
+	</game>
+	<game name="game2" isbios="yes">
+		<description>BIOS Game 2</description>
+	</game>
+</datafile>`
+
+	_, err = tempFile1.WriteString(testXML1)
+	if err != nil {
+		t.Fatalf("Failed to write test XML: %v", err)
+	}
+	tempFile1.Close()
+
+	// Create second temporary dat file
+	tempFile2, err := os.CreateTemp("", "test2_*.xml")
+	if err != nil {
+		t.Fatalf("Failed to create temp file: %v", err)
+	}
+	defer os.Remove(tempFile2.Name())
+
+	testXML2 := `<?xml version="1.0"?>
+<datafile>
+	<game name="game2" isbios="no">
+		<description>Regular Game 2</description>
+	</game>
+	<game name="game3" isbios="no">
+		<description>Game 3</description>
+	</game>
+</datafile>`
+
+	_, err = tempFile2.WriteString(testXML2)
+	if err != nil {
+		t.Fatalf("Failed to write test XML: %v", err)
+	}
+	tempFile2.Close()
+
+	// Test processing multiple local dat files
+	dataFile, err := processMultipleLocalDatFiles([]string{tempFile1.Name(), tempFile2.Name()})
+	if err != nil {
+		t.Fatalf("processMultipleLocalDatFiles failed: %v", err)
+	}
+
+	// Should have 3 unique games (game2 from first file should be kept)
+	if len(dataFile.Games) != 3 {
+		t.Errorf("Expected 3 games, got %d", len(dataFile.Games))
+	}
+
+	// Create a map for easier testing
+	gameMap := make(map[string]Game)
+	for _, game := range dataFile.Games {
+		gameMap[game.Name] = game
+	}
+
+	// Check that game2 from first file is kept (BIOS version)
+	if gameMap["game2"].IsBios != "yes" {
+		t.Errorf("Expected game2 to be BIOS (first occurrence), got IsBios=%s", gameMap["game2"].IsBios)
+	}
+
+	// Check that all games are present
+	expectedGames := []string{"game1", "game2", "game3"}
+	for _, expectedGame := range expectedGames {
+		if _, exists := gameMap[expectedGame]; !exists {
+			t.Errorf("Expected game %s to be present in merged data", expectedGame)
+		}
+	}
+}
+
+func TestProcessMultipleLocalDatFilesNotFound(t *testing.T) {
+	// Test with non-existent file
+	_, err := processMultipleLocalDatFiles([]string{"nonexistent.xml"})
+	if err == nil {
+		t.Error("Expected error for non-existent file, got nil")
+	}
+
+	if !strings.Contains(err.Error(), "error reading dat file") {
+		t.Errorf("Expected error about reading dat file, got: %v", err)
 	}
 }
