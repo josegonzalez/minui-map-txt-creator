@@ -41,32 +41,32 @@ jobs:
       - name: Attest Build Provenance - darwin-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-amd64"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-amd64"
 
       - name: Attest Build Provenance - darwin-arm64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-arm64"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-darwin-arm64"
 
       - name: Attest Build Provenance - linux-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-amd64"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-amd64"
 
       - name: Attest Build Provenance - linux-arm64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm64"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm64"
 
       - name: Attest Build Provenance - linux-arm
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-linux-arm"
 
       - name: Attest Build Provenance - windows-amd64
         uses: actions/attest-build-provenance@v3.0.0
         with:
-          subject-path: "builds/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-amd64.exe"
+          subject-path: "build/${{ steps.repo-name.outputs.REPOSITORY_NAME }}-windows-amd64.exe"
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1.263.0
@@ -77,12 +77,12 @@ jobs:
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: builds
-          path: builds/*
+          name: build
+          path: build/*
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          files: builds/*
+          files: build/*
           generate_release_notes: true
           make_latest: "true"

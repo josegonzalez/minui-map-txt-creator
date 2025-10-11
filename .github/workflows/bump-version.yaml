@@ -44,8 +44,8 @@ jobs:
 
       - name: Create and Push Tag
         run: |
-          git config --global user.name 'Dokku Bot'
-          git config --global user.email no-reply@dokku.com
+          git config --global user.name 'Github Actions Bot'
+          git config --global user.email github-actions@github.com
           git tag "$GIT_NEXT_TAG"
           git push origin "$GIT_NEXT_TAG"
         env:

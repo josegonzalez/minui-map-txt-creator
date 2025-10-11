@@ -1,6 +1,8 @@
 # Build configuration
 BINARY_NAME := map-txt-generator
-VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+GIT_DIRTY := $(shell git diff --quiet 2>/dev/null || echo "+dirty")
+VERSION := $(if $(VERSION),$(VERSION),$(GIT_COMMIT)$(GIT_DIRTY))
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S')
 LDFLAGS := -ldflags "-s -w -X main.version=$(VERSION) -X main.buildTime=$(BUILD_TIME)"
 BUILD_FLAGS := CGO_ENABLED=0
@@ -23,7 +25,7 @@ build-darwin:
 	@echo "Building Darwin binaries..."
 	@for arch in $(DARWIN_ARCHS); do \
 		echo "  Building darwin/$$arch..."; \
-		$(BUILD_FLAGS) GOOS=darwin GOARCH=$$arch go build $(LDFLAGS) -o builds/$(BINARY_NAME)-darwin-$$arch .; \
+		$(BUILD_FLAGS) GOOS=darwin GOARCH=$$arch go build $(LDFLAGS) -o build/$(BINARY_NAME)-darwin-$$arch .; \
 	done
 
 # Build Linux binaries
@@ -32,7 +34,7 @@ build-linux:
 	@echo "Building Linux binaries..."
 	@for arch in $(LINUX_ARCHS); do \
 		echo "  Building linux/$$arch..."; \
-		$(BUILD_FLAGS) GOOS=linux GOARCH=$$arch go build $(LDFLAGS) -o builds/$(BINARY_NAME)-linux-$$arch .; \
+		$(BUILD_FLAGS) GOOS=linux GOARCH=$$arch go build $(LDFLAGS) -o build/$(BINARY_NAME)-linux-$$arch .; \
 	done
 
 # Build specific platform/architecture
@@ -46,19 +48,19 @@ build-specific:
 		exit 1; \
 	fi
 	@echo "Building $(PLATFORM)/$(ARCH)..."
-	@mkdir -p builds/$(PLATFORM)
-	@$(BUILD_FLAGS) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build $(LDFLAGS) -o builds/$(BINARY_NAME)-$(PLATFORM)-$(ARCH) .
+	@mkdir -p build/
+	@$(BUILD_FLAGS) GOOS=$(PLATFORM) GOARCH=$(ARCH) go build $(LDFLAGS) -o build/$(BINARY_NAME)-$(PLATFORM)-$(ARCH) .
 
 # Create build directories
 .PHONY: dirs
 dirs:
-	@mkdir -p builds
+	@mkdir -p build/
 
 # Clean build artifacts
 .PHONY: clean
 clean:
 	@echo "Cleaning build artifacts..."
-	@rm -rf builds/
+	@rm -rf build/
 
 # Run tests
 .PHONY: test
