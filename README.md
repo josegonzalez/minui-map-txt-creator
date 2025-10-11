@@ -62,6 +62,7 @@ make build-specific PLATFORM=linux ARCH=amd64
 | `-ignore-tls` | Ignore TLS certificate errors | `false` |
 | `-cache-dir` | Directory for caching downloaded dat files | System temp dir |
 | `-friendly` | Show user-friendly names when listing dat files | `false` |
+| `-version` | Show version information | `false` |
 
 ### Examples
 
@@ -86,6 +87,9 @@ make build-specific PLATFORM=linux ARCH=amd64
 
 # Use specific version from GitHub
 ./map-txt-generator -dat-name "Arcade" -ref master -roms roms/
+
+# Show version information
+./map-txt-generator -version
 ```
 
 #### Fuzzy Matching

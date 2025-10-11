@@ -14,6 +14,11 @@ import (
 	"strings"
 )
 
+var (
+	version   = "dev"
+	buildTime = "unknown"
+)
+
 type DataFile struct {
 	Games []Game `xml:"game"`
 }
@@ -157,7 +162,13 @@ func main() {
 	ignoreTLS := flag.Bool("ignore-tls", false, "Ignore TLS certificate errors")
 	cacheDir := flag.String("cache-dir", os.TempDir(), "Directory for caching downloaded dat files")
 	friendly := flag.Bool("friendly", false, "Show user-friendly names when listing dat files")
+	showVersion := flag.Bool("version", false, "Show version information")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("map-txt-generator version %s\n", version)
+		return
+	}
 
 	if *listDats {
 		files, err := listDatFiles(*ref, *ignoreTLS)
