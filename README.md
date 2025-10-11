@@ -40,14 +40,20 @@ make build-specific PLATFORM=linux ARCH=amd64
 ### Basic Usage
 
 ```bash
-# Map ROMs using local dat.xml file
+# Map ROMs using local dat.xml files
 ./minui-map-txt-creator -roms roms/ -dat dat.xml -map output.txt
+
+# Map ROMs using multiple local dat.xml files
+./minui-map-txt-creator -roms roms/ -dat dat1.xml -dat dat2.xml -map output.txt
 
 # List available dat files from GitHub
 ./minui-map-txt-creator -list
 
 # Download and use specific dat file
 ./minui-map-txt-creator -dat-name "Arcade" -roms roms/
+
+# Download and use multiple specific dat files
+./minui-map-txt-creator -dat-name "Arcade" -dat-name "NES" -roms roms/
 
 # Process all available dat files for comprehensive coverage
 ./minui-map-txt-creator -all-dats -roms roms/
@@ -58,10 +64,10 @@ make build-specific PLATFORM=linux ARCH=amd64
 | Flag | Description | Default |
 |------|-------------|---------|
 | `-roms` | Directory containing ROM files | `roms` |
-| `-dat` | Path to local dat.xml file | `dat.xml` |
+| `-dat` | Path to local dat.xml file (can be specified multiple times) | `""` |
 | `-map` | Path to output map.txt file | `map.txt` |
 | `-list` | List available dat files from GitHub | `false` |
-| `-dat-name` | Download and use specific dat file by name | `""` |
+| `-dat-name` | Download and use specific dat file by name (can be specified multiple times) | `""` |
 | `-all-dats` | Download and process all available dat files | `false` |
 | `-ref` | Git reference (branch/tag) for GitHub API | `v1.0.0.02` |
 | `-ignore-tls` | Ignore TLS certificate errors | `false` |
@@ -106,6 +112,32 @@ make build-specific PLATFORM=linux ARCH=amd64
 ./minui-map-txt-creator -dat-name "Megadrive"  # Matches "Megadrive only"
 ```
 
+#### Multiple Local Dat Files
+
+```bash
+# Process multiple local dat files in order
+./minui-map-txt-creator -dat dat1.xml -dat dat2.xml -roms roms/
+
+# Mix different local dat files
+./minui-map-txt-creator -dat arcade.xml -dat nes.xml -dat megadrive.xml -roms roms/
+
+# Error handling for missing files
+./minui-map-txt-creator -dat missing.xml -roms roms/  # Will exit with error
+```
+
+#### Multiple Remote Dat Files
+
+```bash
+# Process multiple specific dat files in order
+./minui-map-txt-creator -dat-name "Arcade" -dat-name "NES" -roms roms/
+
+# Mix different systems
+./minui-map-txt-creator -dat-name "Arcade" -dat-name "Megadrive" -dat-name "PC-Engine" -roms roms/
+
+# Use fuzzy matching with multiple files
+./minui-map-txt-creator -dat-name "Games" -dat-name "Arcade" -roms roms/
+```
+
 #### Process All Dat Files
 
 ```bash
@@ -131,6 +163,18 @@ biosfile.zip .BIOS Description
 - **Regular games**: Description as-is from dat file
 - **BIOS games**: Description prefixed with a period (`.`)
 - **Tab-delimited**: Filename and description separated by tab character
+
+### Multiple Dat Files Processing
+
+When using multiple `-dat` or `-dat-name` flags, the tool:
+
+1. **Processes files in specified order** - dat files are merged in the order they appear on the command line
+2. **Handles duplicates intelligently** - when the same game appears in multiple dat files, the first occurrence is kept
+3. **Shows warnings for conflicts** - if duplicate games have different descriptions, a warning is displayed
+4. **Error handling differs by source**:
+   - **Local files (`-dat`)**: Missing files cause immediate error and exit
+   - **Remote files (`-dat-name`)**: Missing files show warnings and processing continues
+5. **Provides flexible coverage** - allows you to combine specific systems you're interested in
 
 ### All Dat Files Processing
 
